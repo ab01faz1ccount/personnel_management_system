@@ -18,18 +18,37 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.environ.get('SECRET_KEY','')
-
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.environ.get('DEBUG','False') == 'True'
+DEBUG = os.environ.get('DEBUG', 'False') == 'True'
 
+# SECURITY WARNING: keep the secret key used in production secret!
+# Left blank intentionally in this public repo - each deployment must set its
+# own SECRET_KEY via an environment variable (see .env.example).
+# In DEBUG mode we fall back to an insecure dev-only key so the project still
+# runs out of the box; in production (DEBUG=False) a missing key raises an
+# error immediately instead of silently running with an empty/weak key.
+SECRET_KEY = os.environ.get('SECRET_KEY', '')
+if not SECRET_KEY:
+    if DEBUG:
+        SECRET_KEY = 'django-insecure-dev-only-key-do-not-use-in-production'
+    else:
+        raise RuntimeError(
+            'SECRET_KEY environment variable is not set. '
+            'Set it before running with DEBUG=False.'
+        )
+
+# Comma-separated list, e.g. ALLOWED_HOSTS=your-app.onrender.com,example.com
 ALLOWED_HOSTS = [
-    '127.0.0.1',
-    'localhost',
+    h.strip() for h in os.environ.get(
+        'ALLOWED_HOSTS', '127.0.0.1,localhost'
+    ).split(',') if h.strip()
 ]
 
-CSRF_TRUSTED_ORIGINS = []
+# Comma-separated list, e.g. CSRF_TRUSTED_ORIGINS=https://your-app.onrender.com
+CSRF_TRUSTED_ORIGINS = [
+    o.strip() for o in os.environ.get('CSRF_TRUSTED_ORIGINS', '').split(',')
+    if o.strip()
+]
 
 # Application definition
 
@@ -82,17 +101,6 @@ TEMPLATES = [
 WSGI_APPLICATION = 'personnel_project.wsgi.application'
 
 
-# Database
-# https://docs.djangoproject.com/en/6.0/ref/settings/#databases
-
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
-    }
-}
-
-
 # Password validation
 # https://docs.djangoproject.com/en/6.0/ref/settings/#auth-password-validators
 
@@ -139,6 +147,11 @@ STATIC_ROOT = BASE_DIR/'staticfiles'
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+
+# Database
+# https://docs.djangoproject.com/en/6.0/ref/settings/#databases
+# Uses DATABASE_URL when provided (e.g. Postgres on Render); otherwise
+# falls back to a local SQLite file for development.
 DATABASE_URL = os.environ.get('DATABASE_URL')
 
 if DATABASE_URL:
@@ -151,4 +164,15 @@ else:
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
             'NAME': BASE_DIR / 'db.sqlite3',
-        } }
+        }
+    }
+
+# Production-only security hardening. Skipped in DEBUG so local development
+# over plain http:// keeps working without extra configuration.
+if not DEBUG:
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 60 * 60 * 24 * 7  # 1 week; raise once confirmed stable
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
