@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>پرونده پرسنلی - {{ full_name }}</title>
+    <style>
+        :root{
+            --bg-main:#0E162C;
+            --header-navy:#00203F;
+            --glass-bg:rgba(22,32,58,0.55);
+            --glass-bg-strong:rgba(22,32,58,0.7);
+            --glass-border:rgba(148,163,184,.18);
+            --glass-border-soft:rgba(148,163,184,.1);
+            --accent:#FF7A0F;
+            --accent-dark:#D9660A;
+            --accent-dim:rgba(255,122,15,.35);
+            --accent-soft:rgba(255,122,15,.09);
+            --secondary:#01B4BA;
+            --secondary-dim:rgba(1,180,186,.35);
+            --text-main:#F5FEFE;
+            --text-muted:#315762;
+            --text-muted-2:#5C808C;
+        }
+
+        * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI', Tahoma, Arial, sans-serif; }
+
+        body {
+            min-height:100vh;
+            background:
+                radial-gradient(circle at 15% 15%, rgba(255,122,15,.09), transparent 40%),
+                radial-gradient(circle at 85% 85%, rgba(1,180,186,.08), transparent 42%),
+                var(--bg-main);
+            padding:40px 20px;
+            color:var(--text-main);
+            direction:rtl;
+        }
+
+        /* ========== کنترل‌های بالا - فقط روی صفحه نمایش ========== */
+        .controls {
+            max-width:820px;
+            margin:0 auto 20px;
+            display:flex;
+            gap:10px;
+            justify-content:flex-end;
+        }
+
+        .btn {
+            padding:9px 20px;
+            border:none;
+            border-radius:10px;
+            cursor:pointer;
+            font-size:13px;
+            font-weight:bold;
+            transition:transform .18s ease, box-shadow .2s ease, filter .2s ease;
+        }
+        .btn:hover { transform:translateY(-2px); }
+        .btn-print   { background:linear-gradient(135deg,var(--accent),var(--accent-dark)); color:#0E162C; box-shadow:0 4px 14px var(--accent-dim); }
+        .btn-print:hover { box-shadow:0 8px 22px var(--accent-dim); filter:brightness(1.06); }
+        .btn-close   { background:var(--glass-bg); backdrop-filter:blur(10px); color:var(--text-muted-2); border:1px solid var(--glass-border); }
+        .btn-close:hover { color:var(--text-main); border-color:rgba(1,180,186,.4); }
+
+        /* ========== قاب بیرونی + دکور گوشه (فقط نمایش) ========== */
+        .frame {
+            max-width:820px;
+            margin:0 auto;
+            position:relative;
+            padding:26px;
+        }
+
+        .corner {
+            position:absolute;
+            width:28px; height:28px;
+            border:2px solid var(--accent);
+            opacity:.85;
+        }
+        .corner.tl { top:0; right:0; border-bottom:none; border-left:none; }
+        .corner.tr { top:0; left:0; border-bottom:none; border-right:none; }
+        .corner.bl { bottom:0; right:0; border-top:none; border-left:none; }
+        .corner.br { bottom:0; left:0; border-top:none; border-right:none; }
+
+        /* ========== کاغذ ========== */
+        .paper {
+            background:var(--glass-bg);
+            backdrop-filter:blur(22px);
+            -webkit-backdrop-filter:blur(22px);
+            border:1px solid var(--glass-border);
+            border-radius:18px;
+            box-shadow:0 24px 70px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.03);
+            overflow:hidden;
+            min-height:900px;
+        }
+
+        .paper-body { padding:0 46px 40px; }
+
+        /* ========== هدر پرونده (letterhead) ========== */
+        .profile-header {
+            position:relative;
+            background:linear-gradient(120deg, var(--header-navy), #001830);
+            color:#fff;
+            padding:26px 46px 20px;
+            margin-bottom:30px;
+            -webkit-print-color-adjust:exact; print-color-adjust:exact;
+        }
+
+        .profile-header::after{
+            content:"";
+            position:absolute; right:0; bottom:0; left:0; height:3px;
+            background:linear-gradient(90deg, var(--accent), transparent 75%);
+        }
+
+        .header-top { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+
+        .profile-header h1 {
+            font-size:19px;
+            font-weight:bold;
+            letter-spacing:.3px;
+            color:var(--text-main);
+        }
+
+        .profile-header .badge {
+            font-size:11px;
+            color:var(--accent);
+            background:var(--accent-soft);
+            border:1px solid var(--accent-dim);
+            border-radius:999px;
+            padding:4px 12px;
+            white-space:nowrap;
+        }
+
+        .profile-header h2 {
+            font-size:14px;
+            color:#B9CBCF;
+            font-weight:normal;
+            margin-top:8px;
+        }
+
+        /* ========== کارت شناسنامه‌ای (عکس + اطلاعات اصلی) ========== */
+        .id-card {
+            display:grid;
+            grid-template-columns:150px 1fr;
+            gap:24px;
+            border:1px solid var(--glass-border);
+            border-radius:14px;
+            padding:20px;
+            margin-bottom:28px;
+            background:var(--glass-bg-strong);
+            backdrop-filter:blur(14px);
+            box-shadow:0 10px 28px rgba(0,0,0,.25);
+        }
+
+        .photo-col { display:flex; flex-direction:column; align-items:center; gap:10px; }
+
+        .photo-frame {
+            position:relative;
+            width:150px;
+            aspect-ratio:3/4;
+            border-radius:10px;
+            overflow:hidden;
+            border:2px solid rgba(1,180,186,.4);
+            box-shadow:0 0 0 4px rgba(1,180,186,.08), 0 10px 24px rgba(0,0,0,.3);
+            background:rgba(255,255,255,.04);
+        }
+
+        .photo-frame img {
+            width:100%; height:100%; object-fit:cover; display:block;
+        }
+
+        .photo-placeholder {
+            width:100%; height:100%;
+            display:flex; align-items:center; justify-content:center;
+            color:var(--text-muted-2);
+        }
+
+        .photo-overlay{
+            position:absolute; inset:0;
+            background:rgba(6,10,24,.65);
+            backdrop-filter:blur(2px);
+            display:flex; align-items:center; justify-content:center;
+            opacity:0; transition:opacity .2s ease;
+            cursor:pointer;
+        }
+        .photo-frame:hover .photo-overlay{ opacity:1; }
+
+        .btn-photo {
+            display:flex; align-items:center; gap:6px;
+            background:linear-gradient(135deg,var(--accent),var(--accent-dark));
+            color:#0E162C;
+            border:none;
+            border-radius:8px;
+            padding:7px 14px;
+            font-size:12px;
+            font-weight:bold;
+            cursor:pointer;
+            transition:transform .15s ease, filter .15s ease;
+        }
+        .btn-photo:hover{ transform:translateY(-1px); filter:brightness(1.06); }
+        .btn-photo svg{ width:14px; height:14px; flex-shrink:0; }
+
+        .photo-hint{ font-size:10px; color:var(--text-muted-2); text-align:center; }
+
+        .id-main { display:flex; flex-direction:column; justify-content:center; gap:2px; }
+
+        .id-name {
+            font-size:19px;
+            font-weight:bold;
+            color:var(--text-main);
+            margin-bottom:10px;
+            padding-bottom:10px;
+            border-bottom:1px dashed var(--glass-border);
+        }
+
+        .id-row {
+            display:flex;
+            align-items:baseline;
+            gap:10px;
+            padding:6px 0;
+        }
+
+        .id-row .id-label {
+            min-width:80px;
+            font-size:12px;
+            color:var(--text-muted-2);
+            font-weight:bold;
+        }
+
+        .id-row .id-value {
+            font-size:14px;
+            color:var(--text-main);
+            font-weight:600;
+        }
+
+        /* ========== جداکننده بخش ========== */
+        .section-divider {
+            display:flex;
+            align-items:center;
+            gap:12px;
+            margin:8px 0 20px;
+            color:var(--secondary);
+            font-size:12px;
+            font-weight:bold;
+        }
+        .section-divider::before,
+        .section-divider::after {
+            content:"";
+            flex:1;
+            height:1px;
+            background:linear-gradient(90deg, var(--glass-border), transparent);
+        }
+        .section-divider::after{ background:linear-gradient(270deg, var(--glass-border), transparent); }
+
+        /* ========== فیلدها ========== */
+        .fields-grid {
+            display:grid;
+            grid-template-columns:1fr 1fr;
+            gap:0;
+            border:1px solid var(--glass-border);
+            border-radius:14px;
+            overflow:hidden;
+            margin-bottom:25px;
+            background:var(--glass-bg);
+            backdrop-filter:blur(14px);
+        }
+
+        .field-row { display:contents; }
+
+        .field-row:nth-child(4n+1) .field-label,
+        .field-row:nth-child(4n+1) .field-value { background:rgba(255,255,255,.025); }
+
+        .field-label {
+            padding:11px 15px;
+            font-size:13px;
+            font-weight:bold;
+            color:var(--text-muted-2);
+            border-bottom:1px solid var(--glass-border-soft);
+            border-left:1px solid var(--glass-border-soft);
+            display:flex;
+            align-items:center;
+        }
+
+        .field-value {
+            padding:6px 12px;
+            border-bottom:1px solid var(--glass-border-soft);
+            display:flex;
+            align-items:center;
+        }
+
+        .field-full { grid-column:1/-1; display:flex; border-bottom:1px solid var(--glass-border-soft); }
+        .field-full .field-label { min-width:140px; border-left:1px solid var(--glass-border-soft); }
+        .field-full .field-value { flex:1; }
+
+        .editable-text {
+            width:100%;
+            border:none;
+            outline:none;
+            font-size:13px;
+            color:var(--text-main);
+            font-family:inherit;
+            resize:none;
+            background:transparent;
+            line-height:1.6;
+            padding:4px 6px;
+            min-height:24px;
+            border-radius:6px;
+            transition:background .15s ease;
+        }
+        .editable-text:focus { background:var(--accent-soft); }
+
+        /* ========== انتخاب فیلد برای چاپ ========== */
+        .field-label { gap:8px; }
+        .print-toggle {
+            width:14px; height:14px;
+            flex-shrink:0;
+            cursor:pointer;
+            accent-color:var(--accent);
+        }
+        .field-label.dimmed, .field-value.dimmed { opacity:.35; }
+
+        .print-select-btn {
+            background:none;
+            border:1px solid var(--glass-border);
+            color:var(--text-muted-2);
+            border-radius:8px;
+            padding:5px 12px;
+            font-size:11px;
+            cursor:pointer;
+        }
+        .print-select-btn:hover { color:var(--text-main); border-color:rgba(1,180,186,.4); }
+
+        /* ========== فوتر ========== */
+        .profile-footer {
+            text-align:center;
+            margin-top:30px;
+            padding-top:15px;
+            border-top:1px solid var(--glass-border-soft);
+            font-size:11px;
+            color:var(--text-muted-2);
+        }
+
+        /* ========== پرینت ========== */
+        @media print {
+            :root{
+                --text-muted-2:#475569;
+            }
+            body { background:#fff !important; padding:0; color:#1E293B; }
+            .controls, .corner, .photo-overlay, .photo-hint { display:none !important; }
+            .frame { max-width:100%; padding:0; }
+            .paper {
+                background:#fff !important;
+                backdrop-filter:none !important;
+                box-shadow:none; border:none; border-radius:0; min-height:0;
+            }
+            .paper-body { padding:0 30px 20px; }
+            .profile-header { padding:18px 30px 14px; background:var(--header-navy) !important; }
+            .profile-header h1, .profile-header h2 { color:#fff; }
+            .id-card {
+                break-inside:avoid;
+                background:#FAFBFC !important;
+                border:1px solid #CBD5E1;
+                box-shadow:none;
+            }
+            .id-name, .id-value { color:#0F172A; }
+            .id-row .id-label { color:#475569; }
+            .photo-frame { border-color:#0F172A; box-shadow:none; }
+            .section-divider { color:#475569; }
+            .section-divider::before, .section-divider::after { background:linear-gradient(90deg,#CBD5E1,transparent); }
+            .fields-grid { break-inside:avoid; background:#fff !important; border-color:#CBD5E1; }
+            .field-row.print-off { display:none !important; }
+            .print-toggle { display:none !important; }
+            .field-row:nth-child(4n+1) .field-label,
+            .field-row:nth-child(4n+1) .field-value { background:#F8FAFC !important; }
+            .field-label { color:#475569; border-color:#E2E8F0; }
+            .field-value { border-color:#E2E8F0; }
+            .field-full { border-color:#E2E8F0; }
+            .field-full .field-label { border-color:#E2E8F0; }
+            .editable-text { color:#1E293B; }
+            .editable-text:focus { background:transparent; }
+            .profile-footer { color:#94A3B8; border-color:#E2E8F0; }
+        }
+
+        @media (max-width:600px){
+            .id-card { grid-template-columns:1fr; }
+            .photo-col { flex-direction:row; }
+            .photo-frame { width:110px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- دکمه‌های کنترل -->
+<div class="controls">
+    <button class="print-select-btn" onclick="toggleAllFields(false)">حذف همه از چاپ</button>
+    <button class="print-select-btn" onclick="toggleAllFields(true)">افزودن همه به چاپ</button>
+    <button class="btn btn-print" onclick="window.print()">پرینت / ذخیره PDF</button>
+    <button class="btn btn-close" onclick="window.close()">✕ بستن</button>
+</div>
+
+<div class="frame">
+    <div class="corner tl"></div>
+    <div class="corner tr"></div>
+    <div class="corner bl"></div>
+    <div class="corner br"></div>
+
+    <!-- کاغذ -->
+    <div class="paper">
+
+        <!-- هدر -->
+        <div class="profile-header">
+            <div class="header-top">
+                <h1>پرونده پرسنلی</h1>
+                <span class="badge" id="printDate"></span>
+            </div>
+            <h2>{{ full_name }}</h2>
+        </div>
+
+        <div class="paper-body">
+
+            <!-- کارت اطلاعات اصلی + عکس -->
+            <div class="id-card">
+                <div class="photo-col">
+                    <div class="photo-frame" id="photoFrame">
+                        {% if photo_url %}
+                            <img id="employeePhoto" src="{{ photo_url }}" alt="عکس پرسنلی {{ full_name }}">
+                        {% else %}
+                            <div class="photo-placeholder" id="photoPlaceholder">
+                                <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                    <circle cx="12" cy="8" r="4"></circle>
+                                    <path d="M4 20c0-4.4 3.6-7 8-7s8 2.6 8 7"></path>
+                                </svg>
+                            </div>
+                        {% endif %}
+                        <div class="photo-overlay" onclick="triggerPhotoUpload()">
+                            <button type="button" class="btn-photo">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M4 8h3l2-2h6l2 2h3v11H4z"></path>
+                                    <circle cx="12" cy="13" r="3.5"></circle>
+                                </svg>
+                                تغییر عکس
+                            </button>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-photo" id="uploadBtnMobile" onclick="triggerPhotoUpload()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M4 8h3l2-2h6l2 2h3v11H4z"></path>
+                            <circle cx="12" cy="13" r="3.5"></circle>
+                        </svg>
+                        {% if photo_url %}تغییر عکس{% else %}بارگذاری عکس{% endif %}
+                    </button>
+                    <div class="photo-hint">عکس ۳×۴ | JPG یا PNG</div>
+                    <input type="file" id="photoInput" accept="image/*" hidden onchange="handlePhotoChange(event)">
+                </div>
+
+                <div class="id-main">
+                    <div class="id-name">{{ full_name }}</div>
+                    <div class="id-row"><span class="id-label">کد پرسنلی</span><span class="id-value">{{ personnel_code }}</span></div>
+                    <div class="id-row"><span class="id-label">واحد</span><span class="id-value">{{ department }}</span></div>
+                    <div class="id-row"><span class="id-label">سمت</span><span class="id-value">{{ position }}</span></div>
+                </div>
+            </div>
+
+            <!-- سایر اطلاعات -->
+            <div class="section-divider">سایر اطلاعات</div>
+
+            <div class="fields-grid">
+                {% for field in fields %}
+                    {% if field.type == 'text' or field.type == 'number' or field.type == 'select' or field.type == 'date' or field.type == 'calculated' or field.type == 'checkbox' %}
+                    <div class="field-row">
+                        <div class="field-label">
+                            <input type="checkbox" class="print-toggle" checked title="از چاپ حذف/اضافه کن" onchange="toggleFieldPrint(this)">
+                            {{ field.label }}
+                        </div>
+                        <div class="field-value">
+                            <textarea class="editable-text" rows="1" onInput="autoResize(this)">{{ field.value }}</textarea>
+                        </div>
+                    </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+
+            <!-- فوتر -->
+            <div class="profile-footer" id="footerDate"></div>
+        </div>
+    </div>
+</div>
+
+<!-- توکن CSRF برای آپلود عکس -->
+{% csrf_token %}
+
+<script>
+    // نمایش تاریخ امروز
+    function getPersianDate() {
+        const now = new Date();
+        const options = { year:'numeric', month:'long', day:'numeric', calendar:'persian', numberingSystem:'latn' };
+        try { return new Intl.DateTimeFormat('fa-IR', options).format(now); }
+        catch { return now.toLocaleDateString('fa-IR'); }
+    }
+    const today = getPersianDate();
+    document.getElementById('printDate').textContent = `تاریخ چاپ: ${today}`;
+    document.getElementById('footerDate').textContent = `تاریخ چاپ: ${today}`;
+
+    // auto resize برای textarea ها
+    function autoResize(el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; }
+    document.querySelectorAll('textarea').forEach(el => autoResize(el));
+
+    // ========== انتخاب فیلدهایی که چاپ بشن ==========
+    function toggleFieldPrint(checkbox) {
+        const row = checkbox.closest('.field-row');
+        const off = !checkbox.checked;
+        row.classList.toggle('print-off', off);
+        row.querySelectorAll('.field-label, .field-value').forEach(el => el.classList.toggle('dimmed', off));
+    }
+
+    function toggleAllFields(checked) {
+        document.querySelectorAll('.print-toggle').forEach(cb => {
+            cb.checked = checked;
+            toggleFieldPrint(cb);
+        });
+    }
+
+    // ========== آپلود / تغییر عکس پرسنلی ==========
+    // آدرس آپلود باید از ویو جنگو پاس داده شود، مثلا:
+    // context['photo_upload_url'] = reverse('upload_employee_photo', args=[employee.id])
+    const PHOTO_UPLOAD_URL = "{{ photo_upload_url }}";
+
+    function triggerPhotoUpload() {
+        document.getElementById('photoInput').click();
+    }
+
+    function handlePhotoChange(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        // پیش‌نمایش فوری
+        const reader = new FileReader();
+        reader.onload = function (e) {
+            const frame = document.getElementById('photoFrame');
+            let img = document.getElementById('employeePhoto');
+            if (!img) {
+                frame.innerHTML = '';
+                img = document.createElement('img');
+                img.id = 'employeePhoto';
+                img.alt = 'عکس پرسنلی';
+                frame.appendChild(img);
+                const overlay = document.createElement('div');
+                overlay.className = 'photo-overlay';
+                overlay.onclick = triggerPhotoUpload;
+                overlay.innerHTML = '<button type="button" class="btn-photo">تغییر عکس</button>';
+                frame.appendChild(overlay);
+            }
+            img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+
+        // ارسال به سرور جنگو
+        if (!PHOTO_UPLOAD_URL) {
+            console.warn('photo_upload_url در context تنظیم نشده؛ عکس فقط به‌صورت محلی پیش‌نمایش داده می‌شود.');
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('photo', file);
+        const csrftoken = document.querySelector('input[name=csrfmiddlewaretoken]').value;
+
+        fetch(PHOTO_UPLOAD_URL, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': csrftoken },
+            body: formData
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (!data.success) alert('خطا در بارگذاری عکس. لطفاً دوباره تلاش کنید.');
+        })
+        .catch(() => alert('خطا در ارتباط با سرور. اتصال اینترنت را بررسی کنید.'));
+    }
+</script>
+
+</body>
+</html>

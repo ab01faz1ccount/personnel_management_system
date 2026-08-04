@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ورود به سیستم</title>
+    {% load static %}
+    <style>
+        * {
+            margin: 0; padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+        }
+
+        html, body {
+            height: 100%;
+        }
+
+        body {
+            background: #0E162C;
+            color: #F5FEFE;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Particle sphere canvas — ambient background, centered behind the login box */
+        #sphere-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            display: block;
+        }
+
+        /* Soft vignette so the login box stays readable over the particle field */
+        .canvas-veil {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            pointer-events: none;
+            background: radial-gradient(circle at center, rgba(14,22,44,0.1) 0%, rgba(14,22,44,0.65) 60%, rgba(14,22,44,0.92) 100%);
+        }
+
+        /* Wraps the login box with room for the two L-shaped corner brackets */
+        .login-frame {
+            position: relative;
+            z-index: 2;
+            display: inline-block;
+            padding: 0;
+        }
+
+        .login-box {
+            position: relative;
+            z-index: 2;
+            background: rgba(30,41,59,0.85);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            border: 1px solid rgba(148,163,184,0.25);
+            border-radius: 20px;
+            padding: 42px;
+            width: 380px;
+            box-shadow: 0 24px 70px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.04);
+        }
+
+        /* Corner brackets — camera-viewfinder style "L" marks */
+        .frame-corner {
+			position: absolute;
+			width: 60px;
+			height: 60px;
+			pointer-events: none;
+			z-index: 2;
+		}
+
+		.frame-corner.top-right {
+			top: -1px;
+			right: -1px;
+			border-top: 6px solid rgba(255, 122, 15, 0.9);
+			border-right: 6px solid rgba(255, 122, 15, 0.9);
+			border-radius: 0 20px 0 0;
+			box-shadow: 8px -8px 22px rgba(255, 122, 15, 0.3);
+		}
+
+		.frame-corner.bottom-left {
+			bottom: -1px;
+			left: -1px;
+			border-bottom: 6px solid rgba(255, 122, 15, 0.9);
+			border-left: 6px solid rgba(255, 122, 15, 0.9);
+			border-radius: 0 0 0 20px;
+			box-shadow: -8px 8px 22px rgba(255, 122, 15, 0.3);
+		}
+
+
+        .login-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .login-header img {
+            width: 70px;
+            height: 70px;
+            object-fit: contain;
+            margin-bottom: 12px;
+        }
+
+        .login-header h1 {
+            font-size: 20px;
+            font-weight: 800;
+            color: #F5FEFE;
+            margin-bottom: 4px;
+            letter-spacing: .2px;
+        }
+
+        .login-header p {
+            font-size: 13px;
+            color: #94A3B8;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            color: #94A3B8;
+            margin-bottom: 6px;
+            font-weight: 600;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 11px 14px;
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(148,163,184,0.22);
+            border-radius: 10px;
+            color: #F5FEFE;
+            font-size: 14px;
+            direction: rtl;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #01B4BA;
+            background: rgba(1,180,186,0.07);
+            box-shadow: 0 0 0 3px rgba(1,180,186,0.18);
+        }
+
+        .btn-login {
+            width: 100%;
+            padding: 13px;
+            background: linear-gradient(135deg, #FF7A0F, #D9660A);
+            color: #0E162C;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 800;
+            cursor: pointer;
+            margin-top: 8px;
+            box-shadow: 0 6px 18px rgba(255,122,15,0.32);
+            transition: transform 0.18s ease, box-shadow 0.25s ease, filter 0.2s ease, opacity 0.2s ease;
+        }
+
+        .btn-login:hover { transform: translateY(-2px); box-shadow: 0 10px 26px rgba(255,122,15,0.45); filter: brightness(1.06); }
+
+        .btn-login:disabled {opacity: 0.6;
+            cursor: default;
+            transform: none;
+        }
+
+        .error-msg {
+            background: rgba(228,72,58,0.12);
+            color: #FF8A7A;
+            border: 1px solid rgba(228,72,58,0.35);
+            backdrop-filter: blur(8px);
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-size: 13px;
+            margin-bottom: 16px;
+            text-align: center;
+            display: none;
+        }
+
+
+        /* Whole frame — corners and box together — fades out as the
+           sphere explodes, right before redirect. */
+        .login-frame.leaving {
+            transition: opacity 0.4s ease;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .login-box.leaving {
+            transition: transform 0.4s ease;
+            transform: scale(0.97);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            #sphere-canvas { display: none; }
+            .neon-dot { display: none; }
+        }
+    </style>
+</head>
+<body>
+{% csrf_token %}
+
+<canvas id="sphere-canvas"></canvas>
+<div class="canvas-veil"></div>
+
+<div class="login-frame">
+    <div class="frame-corner top-right"></div>
+    <div class="frame-corner bottom-left"></div>
+
+    <div class="login-box" id="loginBox">
+
+        <div class="login-header">
+            <img src="{% static 'images/logo1.png' %}" alt="لوگو" style="width: 140px; height: 140px;">
+            <h1>سیستم مدیریت پرسنل</h1>
+            <p>لطفاً وارد شوید</p>
+        </div>
+
+        <div class="error-msg" id="errorMsg"></div>
+
+        <div class="form-group">
+            <label>نام کاربری</label>
+            <input type="text" id="username"
+                   placeholder="نام کاربری را وارد کنید"
+                   onkeydown="if(event.key==='Enter') submitLogin()">
+        </div>
+
+        <div class="form-group">
+            <label>رمز عبور</label>
+            <input type="password" id="password"
+                   placeholder="رمز عبور را وارد کنید"
+                   onkeydown="if(event.key==='Enter') submitLogin()">
+        </div>
+
+        <button class="btn-login" id="loginBtn" onclick="submitLogin()">
+            ورود به سیستم
+        </button>
+
+    </div>
+</div>
+
+<script>
+    const CSRF = () => {
+        const name = 'csrftoken';
+        let cookieValue = '';
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let cookie of cookies) {
+                cookie = cookie.trim();
+                if (cookie.startsWith(name + '=')) {
+                    cookieValue = decodeURIComponent(
+                        cookie.substring(name.length + 1)
+                    );
+                    break;
+                }
+            }
+        }
+        if (!cookieValue) {
+            const meta = document.querySelector('[name=csrfmiddlewaretoken]');
+            if (meta) cookieValue = meta.value;
+        }
+        return cookieValue;
+    };
+
+    document.getElementById('username').focus();
+
+    async function submitLogin() {
+        const username = document.getElementById('username').value.trim();
+        const password = document.getElementById('password').value.trim();
+        const errorMsg = document.getElementById('errorMsg');
+
+        errorMsg.style.display = 'none';
+
+        if (!username || !password){
+            errorMsg.textContent = 'لطفاً نام کاربری و رمز عبور را وارد کنید';
+            errorMsg.style.display = 'block';
+            return;
+        }
+
+        const res = await fetch('/login/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': CSRF()
+            },
+            body: JSON.stringify({ username, password })
+        });
+
+        const data = await res.json();
+
+        if (data.success) {
+            const loginBtn = document.getElementById('loginBtn');
+            const loginBox = document.getElementById('loginBox');
+            loginBtn.disabled = true;
+            loginBtn.textContent = 'در حال ورود...';
+
+            // Collapse the particle sphere, let it burst outward, fade the
+            // login box, then navigate to the app.
+            if (window.sphereExplode) {
+                window.sphereExplode(() => {
+                    window.location.href = '/';
+                });
+                loginBox.classList.add('leaving');
+                document.querySelector('.login-frame').classList.add('leaving');
+            } else {
+                window.location.href = '/';
+            }
+        } else {
+            errorMsg.textContent = data.error;
+            errorMsg.style.display = 'block';
+            document.getElementById('password').value = '';
+            document.getElementById('password').focus();
+        }
+    }
+</script>
+
+<script>
+    /* ---------------------------------------------------------------
+       Particle Sphere — ambient background visual.
+       Thousands of small dots distributed on a sphere (Fibonacci
+       lattice), rotated continuously and projected to 2D with simple
+       perspective. On successful login, window.sphereExplode() can be
+       called to collapse the sphere to a point and then burst the
+       particles outward before the callback fires.
+       No external libraries — plain canvas 2D.
+       --------------------------------------------------------------- */
+    (function () {
+        const canvas = document.getElementById('sphere-canvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        let width, height, dpr;
+        let points = [];
+        const POINT_COUNT = 1800;
+
+        function resize() {
+            dpr = Math.min(window.devicePixelRatio || 1, 2);
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            canvas.style.width = width + 'px';
+            canvas.style.height = height + 'px';
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        // Fibonacci sphere distribution — even coverage, no clustering at poles
+        function buildSphere() {
+            points = [];
+            const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+            for (let i = 0; i < POINT_COUNT; i++) {
+                const y = 1 - (i / (POINT_COUNT - 1)) * 2;
+                const r = Math.sqrt(1 - y * y);
+                const theta = goldenAngle * i;
+                const x = Math.cos(theta) * r;
+                const z = Math.sin(theta) * r;
+                points.push({x,y,z,ex:0,ey:0,ez:0,espeed:1,wavePhase:Math.random()*Math.PI*2,waveSpeed:0.00035+Math.random()*0.00065,
+					waveHeight:0.6+Math.random()*2.4,
+					twinkle:Math.random()*Math.PI*2,
+					size:0.7+Math.random()*1.4
+
+				});
+            }
+        }
+
+        function rotateY(x, y, z, a) {
+            const cos = Math.cos(a), sin = Math.sin(a);
+            return { x: x * cos + z * sin, y: y, z: -x * sin + z * cos };
+        }
+
+        function rotateX(x, y, z, a) {
+            const cos = Math.cos(a), sin = Math.sin(a);
+            return { x: x, y: y * cos - z * sin, z: y * sin + z * cos };
+        }
+
+        const TEAL = [3, 105, 161];    // matches the site button blue (#0369A1)
+		const WHITE = [40, 150, 220]; // matches body text (#E2E8F0)
+        const DIM = [3, 70, 110];      // matches border tone (#334155)
+
+        function lerp(a, b, t) { return a + (b - a) * t; }
+        function mixColor(c1, c2, t) {
+            return [lerp(c1[0], c2[0], t), lerp(c1[1], c2[1], t), lerp(c1[2], c2[2], t)];
+        }
+        function easeInQuad(t) { return t * t; }
+        function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+
+        let angleY = 0;
+        let angleX = 0.35;
+		let pulsePhase = 0;
+		let pulseSpeed = 0.0018;
+		let targetTiltX = 0;
+		let targetTiltY = 0;
+		let currentTiltX = 0;
+		let currentTiltY = 0;
+
+        // Animation state machine: 'idle' -> 'converging' -> 'exploding' -> 'done'
+        let mode = 'idle';
+        let modeStart = 0;
+        const CONVERGE_MS = 550;
+        const EXPLODE_MS = 700;
+        let onExplodeComplete = null;
+
+        window.sphereExplode = function (callback) {
+            if (mode !== 'idle') return;
+            onExplodeComplete = callback;
+            mode = 'converging';
+            modeStart = performance.now();
+        };
+
+        function beginExplosionVectors() {
+            for (const p of points) {
+                // random outward direction in screen space, independent of
+                // where the point sat on the sphere — a true "burst"
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.acos(Math.random() * 2 - 1);
+                p.ex = Math.sin(phi) * Math.cos(theta);
+                p.ey = Math.sin(phi) * Math.sin(theta);
+                p.ez = Math.cos(phi);
+                p.espeed = 0.6 + Math.random() * 0.9;
+            }
+        }
+
+        function draw(now) {
+
+			ctx.clearRect(0, 0, width, height);
+
+			currentTiltX += (targetTiltX - currentTiltX) * 0.05;
+			currentTiltY += (targetTiltY - currentTiltY) * 0.05;
+
+			pulsePhase += pulseSpeed * 16.6;
+
+			const cx = width / 2;
+			const cy = height / 2;
+
+			const baseRadius = Math.min(width, height) * 0.34;
+			const focal = baseRadius * 3.2;
+
+			let radiusMultiplier = 1;
+			let explodeT = 0;
+
+			if (mode === "idle") {
+
+				angleY += 0.0022;
+				angleX = 0.35 + Math.sin(angleY * 0.4) * 0.06;
+
+			}
+			else if (mode === "converging") {
+
+				const t = Math.min(
+					1,
+					(now - modeStart) / CONVERGE_MS
+				);
+
+				radiusMultiplier = 1 - easeInQuad(t);
+
+				angleY += 0.01;
+
+				if (t >= 1) {
+
+					beginExplosionVectors();
+
+					mode = "exploding";
+					modeStart = now;
+
+				}
+
+			}
+			else if (mode === "exploding") {
+
+				explodeT = Math.min(
+					1,
+					(now - modeStart) / EXPLODE_MS
+				);
+
+				if (explodeT >= 1) {
+
+					mode = "done";
+
+					if (onExplodeComplete) {
+
+						const cb = onExplodeComplete;
+						onExplodeComplete = null;
+
+						cb();
+
+					}
+
+				}
+
+			}
+
+			const radius = baseRadius * radiusMultiplier;
+
+			const burstDistance =
+				easeOutCubic(explodeT) *
+				baseRadius *
+				3.2;
+
+			const fadeOut =
+				(mode === "exploding" || mode === "done")
+					? 1 - explodeT
+					: 1;
+
+			const projected = [];
+
+			for (const p of points) {
+
+				let r = rotateY(
+					p.x,
+					p.y,
+					p.z,
+					angleY + currentTiltY
+				);
+
+				r = rotateX(
+					r.x,
+					r.y,
+					r.z,
+					angleX + currentTiltX
+				);
+
+				const scale =
+					focal /
+					(focal - r.z * radius);
+
+				let sx =
+					cx +
+					r.x *
+					radius *
+					scale;
+
+				let sy =
+					cy +
+					r.y *
+					radius *
+					scale;
+
+				if (
+					mode === "idle" ||
+					mode === "converging"
+				) {
+
+					const waveY =
+						Math.sin(
+							now * p.waveSpeed +
+							p.wavePhase
+						) *
+						p.waveHeight;
+
+					const waveX =
+						Math.cos(
+							now *
+							p.waveSpeed *
+							0.55 +
+							p.wavePhase
+						) *
+						p.waveHeight *
+						0.25;
+
+					sx += waveX;
+					sy += waveY;
+
+				}
+
+				if (mode === "exploding") {
+
+					sx +=
+						p.ex *
+						burstDistance *
+						p.espeed;
+
+					sy +=
+						p.ey *
+						burstDistance *
+						p.espeed;
+
+				}
+
+				projected.push({
+
+					sx,
+					sy,
+
+					z: r.z,
+
+					scale,
+
+					p
+
+				});
+
+			}
+
+			projected.sort(
+				(a, b) => a.z - b.z
+			);
+	// ---------- Neural Connections ----------
+			ctx.lineWidth = 0.45;
+			for (let i = (projected.length * 0.55) | 0; i < projected.length; i += 2) {
+				const a = projected[i];
+				for (let j = i + 1; j < Math.min(i + 7, projected.length); j++) {
+					const b = projected[j];
+					const dx = a.sx - b.sx;
+					const dy = a.sy - b.sy;
+					const dist = Math.sqrt(dx * dx + dy * dy);
+
+					if (dist < 26) {
+
+						const alpha = (1 - dist / 26) * 0.18;
+
+						ctx.strokeStyle =
+							`rgba(255,122,15,${alpha})`;
+
+						ctx.beginPath();
+						ctx.moveTo(a.sx, a.sy);
+						ctx.lineTo(b.sx, b.sy);
+						ctx.stroke();
+
+					}
+
+				}
+
+			}
+
+			// ---------- Draw Particles ----------
+
+			for (const pt of projected) {
+
+				const p = pt.p;
+
+				const depthT = (pt.z + 1) / 2;
+
+				const flicker =
+					0.92 +
+					Math.sin(
+						now * 0.002 +
+						p.twinkle
+					) * 0.08;
+
+				const size =
+					Math.max(
+						0.35,
+						pt.scale *
+						p.size *
+						flicker *
+						(depthT + 0.35)
+					);
+
+				const opacity =
+					(
+						0.28 +
+						depthT * 0.72
+					) *
+					fadeOut;
+
+				if (opacity < 0.01)
+					continue;
+
+				const color =
+					depthT < 0.5
+
+						? mixColor(
+							DIM,
+							TEAL,
+							depthT / 0.5
+						)
+
+						: mixColor(
+							TEAL,
+							WHITE,
+							(depthT - 0.5) / 0.5
+						);
+
+				const pulse =
+					Math.sin(
+						pulsePhase +
+						pt.z * 4.5
+					);
+
+				const pulseGlow =
+					Math.max(
+						0,
+						pulse
+					);
+
+				ctx.shadowBlur =
+					10 +
+					depthT * 14 +
+					pulseGlow * 12;
+
+				ctx.shadowColor =
+					`rgba(
+			${color[0] | 0},
+			${color[1] | 0},
+			${color[2] | 0},
+			0.95)`;
+
+				const bright =
+					1 +
+					pulseGlow * 0.35;
+
+				ctx.fillStyle =
+					`rgba(
+			${Math.min(color[0] * bright,255) | 0},
+			${Math.min(color[1] * bright,255) | 0},
+			${Math.min(color[2] * bright,255) | 0},
+			${opacity.toFixed(2)}
+			)`;
+
+				ctx.beginPath();
+
+				ctx.arc(
+					pt.sx,
+					pt.sy,
+					size,
+					0,
+					Math.PI * 2
+				);
+
+				ctx.fill();
+
+			}
+			if (mode !== "done") {
+				requestAnimationFrame(draw);
+			}
+
+		}
+
+		// ---------- Init ----------
+
+		resize();
+		buildSphere();
+
+		if (!reduceMotion) {
+
+			requestAnimationFrame(draw);
+
+		} else {
+
+			window.sphereExplode = function (callback) {
+
+				if (callback)
+					callback();
+
+			};
+
+		}
+
+		window.addEventListener("resize", resize);
+
+		// ---------- Mouse Interaction ----------
+
+		window.addEventListener("mousemove", (e) => {
+
+			const nx =
+				e.clientX / width - 0.5;
+
+			const ny =
+				e.clientY / height - 0.5;
+
+			targetTiltY = nx * 0.10;
+			targetTiltX = ny * 0.08;
+
+		});
+
+		window.addEventListener("mouseleave", () => {
+
+			targetTiltX = 0;
+			targetTiltY = 0;
+
+		});
+
+		// ---------- Focus Interaction ----------
+
+		const inputs = document.querySelectorAll(
+			".form-group input"
+		);
+
+		inputs.forEach(input => {
+
+			input.addEventListener("focus", () => {
+
+				targetTiltX = -0.05;
+
+			});
+
+			input.addEventListener("blur", () => {
+
+				targetTiltX = 0;
+
+			});
+
+		});
+
+		})();
+</script>
+
+</body>
+</html>

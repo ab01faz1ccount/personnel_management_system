@@ -1,0 +1,711 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ویرایش کل فایل</title>
+    <style>
+        :root {
+            --bg-main: #0E162C;
+            --bg-header: #00203F;
+            --glass-bg: rgba(6,5,23,0.85);
+            --glass-border: rgba(148,163,184,0.2);
+            --glass-border-soft: rgba(148,163,184,0.12);
+            --accent: #FF7A0F;
+            --accent-dark: #D9660A;
+            --secondary: #01B4BA;
+            --secondary-dark: #018A8F;
+            --text-main: #F5FEFE;
+            --text-muted: #315762;
+            --text-muted-2: #5C808C;
+            --danger: #E4483A;
+            --danger-dark: #C6382C;
+            --success: #1FAE7A;
+        }
+
+        * {
+            margin: 0; padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+        }
+
+        body {
+            background:
+                radial-gradient(circle at 12% 0%, rgba(255,122,15,0.06), transparent 40%),
+                radial-gradient(circle at 88% 100%, rgba(1,180,186,0.07), transparent 45%),
+                var(--bg-main);
+            color: var(--text-main);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .page-header {
+            background: var(--bg-header);
+            padding: 14px 22px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            border-bottom: 1px solid var(--glass-border-soft);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+            flex-shrink: 0;
+            gap: 10px;
+        }
+
+        .page-title {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--text-main);
+            padding-top: 4px;
+            letter-spacing: .2px;
+        }
+
+        .header-left {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 6px;
+        }
+
+        .header-buttons {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .save-indicator {
+            font-size: 12px;
+            font-weight: 600;
+            display: none;
+        }
+
+        .error-box {
+            display: none;
+            background: rgba(228,72,58,0.1);
+            border: 1px solid rgba(228,72,58,0.3);
+            backdrop-filter: blur(8px);
+            border-radius: 10px;
+            padding: 9px 13px;
+            max-width: 500px;
+            max-height: 100px;
+            overflow-y: auto;
+            font-size: 11px;
+            direction: rtl;
+            text-align: right;
+        }
+
+        .table-wrapper {
+            flex: 1;
+            overflow: auto;
+            padding: 14px;
+        }
+
+        table {
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: 13px;
+            min-width: 100%;
+            background: var(--glass-bg);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+        }
+
+        thead th {
+            background: rgba(0,32,63,0.9);
+            backdrop-filter: blur(10px);
+            color: var(--secondary);
+            padding: 12px 14px;
+            text-align: right;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            border-bottom: 1px solid var(--glass-border);
+            border-left: 1px solid var(--glass-border-soft);
+            white-space: nowrap;
+            font-weight: 700;
+            letter-spacing: .2px;
+        }
+
+        thead th.fixed-col {
+            position: sticky;
+            z-index: 20;
+            background: rgba(0,32,63,0.97);
+        }
+
+        tbody tr { border-bottom: 1px solid var(--glass-border-soft); transition: background .15s ease; }
+        tbody tr:hover { background: rgba(1,180,186,0.07); }
+        tbody tr.changed { background: rgba(255,122,15,0.1); }
+        tbody tr.changed:hover { background: rgba(255,122,15,0.15); }
+
+        tbody td {
+            padding: 4px 6px;
+            border-left: 1px solid var(--glass-border-soft);
+            vertical-align: middle;
+        }
+
+        td.code-cell {
+            background: rgba(0,32,63,0.85);
+            backdrop-filter: blur(10px);
+            color: var(--secondary);
+            font-weight: 800;
+            padding: 6px 12px;
+            white-space: nowrap;
+            position: sticky;
+            z-index: 5;
+            border-left: 1px solid var(--glass-border);
+        }
+
+        td.radif-cell {
+            background: rgba(0,32,63,0.85);
+            backdrop-filter: blur(10px);
+            color: var(--text-muted-2);
+            font-weight: 700;
+            padding: 6px 12px;
+            white-space: nowrap;
+            position: sticky;
+            z-index: 5;
+            border-left: 1px solid var(--glass-border-soft);
+            text-align: center;
+            min-width: 60px;
+        }
+
+        .cell-input {
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-main);
+            padding: 6px 9px;
+            width: 100%;
+            min-width: 110px;
+            font-size: 13px;
+            text-align: right;
+            direction: rtl;
+            border-radius: 8px;
+            transition: border .18s ease, background .18s ease, box-shadow .18s ease;
+        }
+
+        .cell-input:focus {
+            outline: none;
+            border-color: var(--secondary);
+            background: rgba(1,180,186,0.08);
+            color: var(--text-main);
+            box-shadow: 0 0 0 3px rgba(1,180,186,0.15);
+        }
+
+        .cell-input:hover { border-color: var(--glass-border); background: rgba(255,255,255,0.03); }
+        .cell-input[readonly] { color: var(--text-muted-2); cursor: not-allowed; }
+        .cell-input[readonly]:hover { background: transparent; border-color: transparent; }
+        select.cell-input { cursor: pointer; }
+        select { color-scheme: dark; }
+        select.cell-input option { background: #0E162C; color: var(--text-main); }
+
+        .btn-save {
+            background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+            color: #0E162C;
+            border: none;
+            border-radius: 10px;
+            padding: 9px 18px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 800;
+            box-shadow: 0 4px 14px rgba(255,122,15,0.3);
+            transition: transform .18s ease, box-shadow .25s ease, filter .2s ease;
+        }
+        .btn-save:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(255,122,15,0.45); filter: brightness(1.07); }
+
+        .close-btn {
+            background: rgba(228,72,58,0.15);
+            color: #FF8A7A;
+            border: 1px solid rgba(228,72,58,0.35);
+            border-radius: 10px;
+            padding: 9px 18px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 800;
+            transition: all .2s ease;
+        }
+        .close-btn:hover { background: rgba(228,72,58,0.25); transform: translateY(-2px); }
+
+        .empty-msg {
+            text-align: center;
+            padding: 60px;
+            color: var(--text-muted-2);
+            font-size: 16px;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(3,6,16,0.72);
+            backdrop-filter: blur(3px);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-overlay.active { display: flex; }
+
+        .modal {
+            background: linear-gradient(180deg, rgba(14,22,44,0.97), rgba(6,5,23,0.97));
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 18px;
+            width: 380px;
+            max-width: 95vw;
+            display: flex;
+            flex-direction: column;
+            color: var(--text-main);
+            direction: rtl;
+            box-shadow: 0 24px 60px rgba(0,0,0,0.5);
+        }
+
+        .modal-header {
+            background: rgba(255,255,255,0.03);
+            color: var(--text-main);
+            padding: 16px 20px;
+            border-radius: 18px 18px 0 0;
+            border-bottom: 1px solid var(--glass-border-soft);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 800;
+            font-size: 15px;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: var(--text-muted-2);
+            font-size: 20px;
+            cursor: pointer;
+            transition: color .2s ease;
+        }
+        .modal-close:hover { color: var(--danger); }
+
+        .modal-body { padding: 20px; }
+
+        .modal-footer {
+            padding: 15px 20px;
+            border-top: 1px solid var(--glass-border-soft);
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .form-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 14px;
+            gap: 10px;
+        }
+
+        .form-row label {
+            width: 100px;
+            min-width: 100px;
+            font-size: 13px;
+            color: var(--text-main);
+            font-weight: 700;
+        }
+
+        .form-row input[type="text"] {
+            flex: 1;
+            padding: 8px 11px;
+            border: 1px solid var(--glass-border);
+            border-radius: 9px;
+            font-size: 13px;
+            direction: rtl;
+            background: rgba(255,255,255,0.04);
+            color: var(--text-main);
+            transition: border-color .2s ease, box-shadow .2s ease;
+        }
+        .form-row input[type="text"]:focus { outline: none; border-color: var(--secondary); box-shadow: 0 0 0 3px rgba(1,180,186,0.18); }
+
+        .btn {
+            padding: 9px 18px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 700;
+            transition: transform .18s ease, filter .2s ease;
+        }
+        .btn:hover { transform: translateY(-2px); filter: brightness(1.07); }
+        .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent-dark)); color: #0E162C; box-shadow: 0 4px 14px rgba(255,122,15,0.3); }
+        .btn-danger  { background: linear-gradient(135deg, #F0574A, var(--danger-dark)); color: #fff; box-shadow: 0 4px 14px rgba(228,72,58,0.3); }
+    </style>
+</head>
+<body>
+
+<div class="page-header">
+    <div class="page-title">ویرایش کل فایل</div>
+    <div class="header-left">
+        <div class="error-box" id="errorBox"></div>
+        <div class="header-buttons">
+            <div class="save-indicator" id="saveIndicator"></div>
+            <button class="btn-save" onclick="saveAll()">ذخیره تغییرات</button>
+            <button class="close-btn" onclick="window.close()">✕ بستن</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal تاریخ اتمام همکاری -->
+<div class="modal-overlay" id="terminationModal">
+    <div class="modal">
+        <div class="modal-header">
+            <span>تاریخ اتمام همکاری</span>
+            <button class="modal-close" onclick="cancelTermination()">✕</button>
+        </div>
+        <div class="modal-body">
+            <p style="font-size:13px;color:#5C808C;
+                      text-align:center;margin-bottom:15px">
+                تاریخ اتمام همکاری این پرسنل را وارد کنید
+            </p>
+            <div class="form-row">
+                <label>تاریخ</label>
+                <input type="text" id="terminationDateInput"
+                       placeholder="مثال: ۱۴۰۲/۰۶/۳۱"
+                       onkeydown="if(event.key==='Enter') confirmTermination()">
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-primary" onclick="confirmTermination()">ثبت</button>
+            <button class="btn btn-danger" onclick="cancelTermination()">انصراف</button>
+        </div>
+    </div>
+</div>
+
+<div class="table-wrapper">
+{% if personnel %}
+<table id="editTable">
+    <thead>
+        <tr>
+            {% if has_radif %}
+                <th class="fixed-col" style="right:0; min-width:60px">ردیف</th>
+                <th class="fixed-col" style="right:60px; min-width:120px">کد پرسنلی</th>
+            {% else %}
+                <th class="fixed-col" style="right:0; min-width:120px">کد پرسنلی</th>
+            {% endif %}
+            <th>نام</th>
+            <th>نام خانوادگی</th>
+            {% for col in columns %}
+                {% if col.name != 'ردیف' %}
+                    <th>{{ col.name }}</th>
+                {% endif %}
+            {% endfor %}
+            <th>اتمام همکاری</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for person in personnel %}
+        <tr data-code="{{ person.personnel_code }}">
+
+            {% if has_radif %}
+                <td class="radif-cell" style="right:0">
+                    {{ person.extra_data.ردیف|default:'' }}
+                </td>
+                <td class="code-cell" style="right:60px">
+                    {{ person.personnel_code }}
+                </td>
+            {% else %}
+                <td class="code-cell" style="right:0">
+                    {{ person.personnel_code }}
+                </td>
+            {% endif %}
+
+            <td>
+                <input class="cell-input" type="text"
+                       value="{{ person.first_name }}"
+                       data-field="first_name"
+                       onchange="markChanged(this)">
+            </td>
+
+            <td>
+                <input class="cell-input" type="text"
+                       value="{{ person.last_name }}"
+                       data-field="last_name"
+                       onchange="markChanged(this)">
+            </td>
+
+            {% for col in columns %}
+            {% if col.name != 'ردیف' %}
+            <td>
+                {% if col.type == 'calculated' %}
+                    {% if col.name == 'سابقه قبل از استخدام' %}
+                        <input class="cell-input" type="number"
+                               data-field="{{ col.name }}"
+                               onchange="markChanged(this)">
+                    {% else %}
+                        <input class="cell-input" type="text"
+                               value="" readonly
+                               data-field="{{ col.name }}">
+                    {% endif %}
+                {% elif col.type == 'checkbox' %}
+                    <input type="checkbox"
+                           style="width:18px;height:18px;cursor:pointer"
+                           data-field="{{ col.name }}"
+                           onchange="markChanged(this)">
+                {% elif col.type == 'select' %}
+                    <select class="cell-input"
+                            data-field="{{ col.name }}"
+                            onchange="markChanged(this)">
+                        <option value="">انتخاب کنید</option>
+                        {% for choice in col.choices %}
+                            <option value="{{ choice }}">{{ choice }}</option>
+                        {% endfor %}
+                    </select>
+                {% else %}
+                    <input class="cell-input" type="text"
+                           data-field="{{ col.name }}"
+                           onchange="markChanged(this)">
+                {% endif %}
+            </td>
+            {% endif %}
+            {% endfor %}
+
+            <!-- اتمام همکاری -->
+            <td style="text-align:center">
+                <input type="checkbox"
+                       style="width:18px;height:18px;cursor:pointer"
+                       {% if person.is_terminated %}checked{% endif %}
+                       data-field="is_terminated"
+                       data-original="{{ person.is_terminated|yesno:'true,false' }}"
+                       onchange="handleTermination(this)">
+            </td>
+
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+    <div class="empty-msg">هیچ پرسنلی وجود ندارد</div>
+{% endif %}
+</div>
+
+<script>
+    const columns = {{ columns_json|safe }};
+
+    const CSRF = () => {
+        const name = 'csrftoken';
+        let val = '';
+        if (document.cookie) {
+            for (const c of document.cookie.split(';')) {
+                const t = c.trim();
+                if (t.startsWith(name + '=')) {
+                    val = decodeURIComponent(t.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return val;
+    };
+
+    // ==================== Indicator و Error ====================
+    function showIndicator(msg, color) {
+        const el = document.getElementById('saveIndicator');
+        el.textContent = msg;
+        el.style.color = color;
+        el.style.display = 'block';
+        el.style.fontSize = '12px';
+        setTimeout(() => { el.style.display = 'none'; }, 5000);
+    }
+
+    function showErrors(failed) {
+        const box = document.getElementById('errorBox');
+        if (!failed.length) { box.style.display = 'none'; return; }
+        box.style.display = 'block';
+        box.innerHTML =
+            `<div style="font-weight:bold;color:#FF8A7A;margin-bottom:4px">
+                ⚠️ ${failed.length} تغییر ثبت نشد:
+             </div>` +
+            failed.map(f =>
+                `<div style="color:#FFB3A8;padding:1px 0">
+                    کد ${f.code} - ${f.field}: ${f.error}
+                 </div>`
+            ).join('');
+    }
+
+    // ==================== Modal اتمام همکاری ====================
+    let _terminationCallback = null;
+
+    function handleTermination(input) {
+        const code = input.closest('tr').dataset.code;
+        const wasTerminated = input.dataset.original === 'true';
+
+        // اگه تیک خورد (و قبلاً نخورده بود) → تاریخ بپرس
+        if (input.checked && !wasTerminated) {
+            document.getElementById('terminationDateInput').value = '';
+            document.getElementById('terminationModal').classList.add('active');
+            setTimeout(() => {
+                document.getElementById('terminationDateInput').focus();
+            }, 100);
+
+            _terminationCallback = {
+                onConfirm: (dateStr) => {
+                    if (!changes[code]) changes[code] = {};
+                    changes[code]['is_terminated'] = true;
+                    changes[code]['termination_date'] = dateStr;
+                    input.closest('tr').classList.add('changed');
+                },
+                onCancel: () => {
+                    input.checked = false;
+                }
+            };
+            return;
+        }
+
+        // اگه تیک برداشته شد
+        markChanged(input);
+    }
+
+    function confirmTermination() {
+        const raw = document.getElementById('terminationDateInput').value.trim();
+        const dateStr = raw.replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+
+        if (!dateStr) {
+            alert('لطفاً تاریخ را وارد کنید');
+            return;
+        }
+
+        if (!/^\d{4}\/\d{2}\/\d{2}$/.test(dateStr)) {
+            alert('فرمت تاریخ اشتباه است (مثال: ۱۴۰۲/۰۶/۳۱)');
+            return;
+        }
+
+        document.getElementById('terminationModal').classList.remove('active');
+
+        if (_terminationCallback?.onConfirm) {
+            _terminationCallback.onConfirm(dateStr);
+        }
+        _terminationCallback = null;
+    }
+
+    function cancelTermination() {
+        document.getElementById('terminationModal').classList.remove('active');
+        if (_terminationCallback?.onCancel) {
+            _terminationCallback.onCancel();
+        }
+        _terminationCallback = null;
+    }
+
+    // ==================== تغییرات ====================
+    const changes = {};
+
+    function markChanged(input) {
+        const code = input.closest('tr').dataset.code;
+        const field = input.dataset.field;
+        const value = input.type === 'checkbox' ? input.checked : input.value;
+        if (!changes[code]) changes[code] = {};
+        changes[code][field] = value;
+        input.closest('tr').classList.add('changed');
+    }
+
+    // ==================== ذخیره ====================
+    async function saveAll() {
+        if (!Object.keys(changes).length) {
+            showIndicator('هیچ تغییری وجود ندارد', '#5C808C');
+            return;
+        }
+
+        document.getElementById('errorBox').style.display = 'none';
+        showIndicator('⏳ در حال ذخیره...', '#FF7A0F');
+
+        let success = 0;
+        const failed = [];
+
+        for (const [code, fields] of Object.entries(changes)) {
+            // اگه termination_date هست، اول is_terminated رو بفرست بعد تاریخ
+            const orderedFields = Object.entries(fields).sort(([a], [b]) => {
+                if (a === 'is_terminated') return -1;
+                if (b === 'is_terminated') return 1;
+                return 0;
+            });
+
+            for (const [field, value] of orderedFields) {
+                try {
+                    const res = await fetch('/api/cell-update/', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json; charset=UTF-8',
+                            'X-CSRFToken': CSRF()
+                        },
+                        body: JSON.stringify({ code, field, value })
+                    });
+
+                    const data = await res.json();
+                    if (data.success) {
+                        success++;
+                    } else {
+                        failed.push({ code, field, error: data.error || 'خطا' });
+                    }
+                } catch (e) {
+                    failed.push({ code, field, error: 'خطا در ارتباط با سرور' });
+                }
+            }
+        }
+
+        Object.keys(changes).forEach(k => delete changes[k]);
+        document.querySelectorAll('tbody tr.changed').forEach(tr => {
+            tr.classList.remove('changed');
+        });
+
+        if (!failed.length) {
+            showIndicator(`✅تغییرات ذخیره شد`, '#22D3A6');
+        } else {
+            showErrors(failed);
+            showIndicator(
+                success > 0
+                    ? `✅ ${success} ذخیره شد | ❌ ${failed.length} خطا`
+                    : `❌ همه تغییرات با خطا مواجه شدن`,
+                success > 0 ? '#FF7A0F' : '#FF7A6E'
+            );
+        }
+    }
+
+    // ==================== بارگذاری مقادیر اولیه ====================
+    async function loadExtraData() {
+        try {
+            const res = await fetch('/personnel/');
+            if (!res.ok) return;
+            const data = await res.json();
+
+            for (const person of data.personnel) {
+                const row = document.querySelector(
+                    `tr[data-code="${person.personnel_code}"]`
+                );
+                if (!row) continue;
+
+                for (const col of columns) {
+                    if (col.name === 'ردیف') continue;
+
+                    const input = row.querySelector(`[data-field="${col.name}"]`);
+                    if (!input) continue;
+
+                    const val = person.extra[col.name] ?? '';
+
+                    if (input.type === 'checkbox') {
+                        input.checked = val === true || val === 'true';
+                    } else if (input.tagName === 'SELECT') {
+                        const trimmed = String(val).trim();
+                        input.value = trimmed;
+                        if (input.value !== trimmed) input.value = '';
+                    } else {
+                        input.value = val;
+                    }
+                }
+            }
+        } catch (e) {
+            console.error('loadExtraData error:', e);
+        }
+    }
+
+    loadExtraData();
+</script>
+
+</body>
+</html>
