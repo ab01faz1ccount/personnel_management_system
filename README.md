@@ -45,7 +45,7 @@ Authentication and password management.
 ---
 Technology Stack
 Technology	Version / Description
-Python	3.11+
+Python	3.12+
 Django	6.0.5
 jdatetime	Jalali calendar support
 openpyxl & pandas	Excel processing and data manipulation
@@ -80,7 +80,7 @@ personnel_management_system/
 Installation and Setup
 Prerequisites
 Ensure the following are installed on your system:
-Python 3.11 or higher
+Python 3.12 or higher
 Git
 1. Clone the Repository
 ```bash
@@ -104,6 +104,15 @@ Copy the example file and fill in your own values:
 ```bash
 cp .env.example .env
 ```
+> **Note:** `settings.py` reads configuration only via `os.environ.get(...)` — it does
+> not automatically load a `.env` file. Simply creating `.env` has no effect on its own.
+> Either export the variables in your shell/session before running any `manage.py`
+> command (e.g. `export SECRET_KEY=...` on Linux/macOS, `set SECRET_KEY=...` on
+> Windows), set them in your hosting platform's environment-variables panel for
+> deployment, or add [`python-dotenv`](https://pypi.org/project/python-dotenv/) to
+> `requirements.txt` and call `load_dotenv()` at the top of `settings.py` if you'd
+> rather have `.env` picked up automatically.
+
 Variable	Required	Description
 `SECRET_KEY`	Yes (required when `DEBUG=False`)	Django secret key. Generate one with `python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"`. In `DEBUG=True` mode an insecure development key is used automatically if this is left empty.
 `DEBUG`	No (default `False`)	Set to `True` for local development only. Never `True` in production.
@@ -140,6 +149,14 @@ the local filesystem (`backups/`, `exports/`). On platforms with an
 ephemeral filesystem, these files will not persist across restarts or
 deploys unless you attach a persistent disk or move backups to external
 storage.
+
+Also note: `django-crontab` relies on the Unix `cron` daemon and does not
+work on Windows at all — `python manage.py crontab add` will fail silently
+or do nothing. If you're running this on a Windows machine (e.g. via
+`runserver` on a local/office PC rather than deploying to Linux), schedule
+`python manage.py run_daily_backup` (or an equivalent management command
+that calls `personnel.cron.daily_backup`) with Windows Task Scheduler
+instead.
 ---
 License
 This project is developed for personal and organizational use. All rights
