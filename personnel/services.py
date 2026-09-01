@@ -18,15 +18,6 @@ LOCATION_PRIORITY = {
     'سایت': 1,
 }
 
-EARLY_REMINDER_FIELDS = {
-    'تاریخ عقد',
-    'تاریخ عقد پرسنل',
-    'تاریخ ازدواج',
-    'تاریخ ازدواج پرسنل',
-    'تاریخ تولد همسر',
-    'تاریخ تولد همسر پرسنل',
-}
-
 BIRTHDAY_CALCULATED = {
     'تاریخ تولد همسر':         'سن همسر',
     'تاریخ تولد فرزند':        'سن فرزند',
@@ -35,6 +26,11 @@ BIRTHDAY_CALCULATED = {
     'تاریخ تولد فرزند سوم':    'سن فرزند سوم',
     'تاریخ تولد فرزند چهارم':  'سن فرزند چهارم',
     'تاریخ تولد فرزند پنجم':   'سن فرزند پنجم',
+    'تاریخ تولد اولاد اول':    'سن اولاد اول',
+    'تاریخ تولد اولاد دوم':    'سن اولاد دوم',
+    'تاریخ تولد اولاد سوم':    'سن اولاد سوم',
+    'تاریخ تولد اولاد چهارم':  'سن اولاد چهارم',
+    'تاریخ تولد اولاد پنجم':   'سن اولاد پنجم',
 }
 
 EXPERIENCE_RANGES = [
@@ -169,7 +165,7 @@ def _calculate_date_diff(date_str: str):
         if months < 0:
             years -= 1
             months += 12
-        return float(f"{years}.{months}")
+        return float(f"{years}.{months:02d}")
     except Exception:
         return None
 
@@ -730,6 +726,7 @@ def _style_and_return_excel(df):
 
     wb = load_workbook(buffer)
     ws = wb.active
+    ws.sheet_view.rightToLeft = True
 
     for cell in ws[1]:
         cell.font = Font(bold=True, color='FFFFFF')
@@ -1408,6 +1405,7 @@ def dynamic_filter(filters: dict) -> list:
 def get_date_reminders():
     """
     Reminders for every column of type date (Jalali), not just birth date.
+    Every date is announced one day early ('فردا'), including birthdays.
     Only actual birthday fields (birth date / spouse's birth date / children's, etc.)
     get the birthday 🎂 marker; other date columns get a plain reminder (no birthday marker).
     """
@@ -1440,14 +1438,14 @@ def get_date_reminders():
                 if len(parts) != 3:
                     continue
 
-                is_early = field in EARLY_REMINDER_FIELDS
-                ref_date = tomorrow if is_early else today
+                ref_date = tomorrow
+                is_early = True
 
                 if int(parts[1]) != ref_date.month or int(parts[2]) != ref_date.day:
                     continue
 
                 is_birthday = field in birthday_field_names
-                day_word = 'فردا' if is_early else 'امروز'
+                day_word = 'فردا'
 
                 if is_birthday:
                     birth_year = int(parts[0])
