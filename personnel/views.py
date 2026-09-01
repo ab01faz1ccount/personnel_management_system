@@ -12,8 +12,6 @@ from django.http import JsonResponse, HttpResponse
 from django.views.decorators.http import require_POST, require_GET
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
-import openpyxl
-from openpyxl.styles import Alignment
 
 from .models import Personnel, ColumnDefinition, ColumnChoice, Project
 from .current_project import set_current_project
@@ -856,21 +854,12 @@ def transfer_columns(request):
     if error:
         return JsonResponse({'success': False, 'error': error}, status=400)
 
-    wb = openpyxl.Workbook()
-    ws = wb.active
-    ws.title = "پرسنل"
-    ws.append(selected_columns)
-
-    for row in rows:
-        ws.append([row.get(col, '') for col in selected_columns])
-
-    for row in ws.iter_rows():
-        for cell in row:
-            cell.alignment = Alignment(horizontal='right', vertical='center')
-
-    buffer = BytesIO()
-    wb.save(buffer)
-    buffer.seek(0)
+    import pandas as pd
+    df = pd.DataFrame(
+        [{col: row.get(col, '') for col in selected_columns} for row in rows],
+        columns=selected_columns
+    )
+    buffer = services._style_and_return_excel(df)
 
     return _excel_response(buffer, filename)
 
