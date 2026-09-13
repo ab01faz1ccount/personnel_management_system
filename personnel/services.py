@@ -729,15 +729,16 @@ def _style_and_return_excel(df):
     ws.sheet_view.rightToLeft = True
 
     for cell in ws[1]:
-        cell.font = Font(bold=True, color='FFFFFF')
+        cell.font = Font(name='B Nazanin', size=12, bold=True, color='000000')
         cell.fill = PatternFill(
-            start_color='0F172A', end_color='0F172A', fill_type='solid'
+            start_color='E5E7EB', end_color='E5E7EB', fill_type='solid'
         )
-        cell.alignment = Alignment(horizontal='right', vertical='center')
+        cell.alignment = Alignment(horizontal='center', vertical='center')
 
     for row in ws.iter_rows(min_row=2):
         for cell in row:
-            cell.alignment = Alignment(horizontal='right', vertical='center')
+            cell.font = Font(name='B Nazanin', size=12, bold=False)
+            cell.alignment = Alignment(horizontal='center', vertical='center')
 
     for col in ws.columns:
         max_len = max(
@@ -983,7 +984,7 @@ def import_from_excel(file):
                 is_deletable=False
             )
 
-        elif col_name_normalized in ['تاریخ تولد', 'تاریخ استخدام']:
+        elif (col_name_normalized in ['تاریخ تولد', 'تاریخ استخدام'] or col_name_normalized in BIRTHDAY_CALCULATED):
             ColumnDefinition.objects.create(
                 project=project,
                 name=col_name_normalized,
@@ -1404,11 +1405,11 @@ def dynamic_filter(filters: dict) -> list:
 
 def get_date_reminders():
     """
-    Reminders for every column of type date (Jalali), not just birth date.
-    Every date is announced one day early ('فردا'), including birthdays.
-    Only actual birthday fields (birth date / spouse's birth date / children's, etc.)
-    get the birthday 🎂 marker; other date columns get a plain reminder (no birthday marker).
+    Reminders for every Jalali date column.
+    Every date is announced one day early ('فردا').
+    Birthday fields also get the birthday marker and age.
     """
+
     project = _active_project()
     if project is None:
         return []
@@ -1416,12 +1417,22 @@ def get_date_reminders():
     today = jdatetime.datetime.now()
     tomorrow = today + jdatetime.timedelta(days=1)
 
-    date_columns = list(
-        ColumnDefinition.objects.filter(project=project, col_type='date')
-        .values_list('name', flat=True)
+    # All columns explicitly defined as date
+    date_columns = set(
+        ColumnDefinition.objects.filter(
+            project=project,
+            col_type='date'
+        ).values_list('name', flat=True)
     )
 
-    birthday_field_names = {'تاریخ تولد', *BIRTHDAY_CALCULATED.keys()}
+    # Keep birthday fields working even in older projects where
+    # they may have been incorrectly stored as text.
+    birthday_field_names = {
+        'تاریخ تولد',
+        *BIRTHDAY_CALCULATED.keys()
+    }
+
+    date_columns.update(birthday_field_names)
 
     reminders = []
 
@@ -1430,32 +1441,43 @@ def get_date_reminders():
 
         for field in date_columns:
             date_str = person.extra_data.get(field, '')
+
             if not date_str:
                 continue
 
             try:
-                parts = date_str.strip().split('/')
+                parts = str(date_str).strip().split('/')
+
                 if len(parts) != 3:
                     continue
 
-                ref_date = tomorrow
-                is_early = True
+                month = int(parts[1])
+                day = int(parts[2])
 
-                if int(parts[1]) != ref_date.month or int(parts[2]) != ref_date.day:
+                # Only tomorrow
+                if month != tomorrow.month or day != tomorrow.day:
                     continue
 
                 is_birthday = field in birthday_field_names
-                day_word = 'فردا'
 
                 if is_birthday:
                     birth_year = int(parts[0])
-                    age = ref_date.year - birth_year
+                    age = tomorrow.year - birth_year
 
                     if field == 'تاریخ تولد':
-                        msg = f"{day_word} تولد {full_name} است | تاریخ تولد: {date_str} | سن: {age} سال"
+                        msg = (
+                            f"فردا تولد {full_name} است | "
+                            f"تاریخ تولد: {date_str} | "
+                            f"سن: {age} سال"
+                        )
                     else:
                         relation = BIRTHDAY_CALCULATED[field].replace('سن ', '')
-                        msg = f"{day_word} تولد {relation} {full_name} است | تاریخ تولد: {date_str} | سن: {age} سال"
+
+                        msg = (
+                            f"فردا تولد {relation} {full_name} است | "
+                            f"تاریخ تولد: {date_str} | "
+                            f"سن: {age} سال"
+                        )
 
                     reminders.append({
                         'message': msg,
@@ -1464,25 +1486,28 @@ def get_date_reminders():
                         'date': date_str,
                         'age': age,
                         'is_birthday': True,
-                        'is_early': is_early,
+                        'is_early': True,
                     })
 
                 else:
-                    msg = f"یادآوری: {day_word} سالگرد «{field}» برای {full_name} است | تاریخ: {date_str}"
+                    msg = (
+                        f"یادآوری: فردا سالگرد «{field}» "
+                        f"برای {full_name} است | تاریخ: {date_str}"
+                    )
+
                     reminders.append({
                         'message': msg,
                         'name': full_name,
                         'field': field,
                         'date': date_str,
                         'is_birthday': False,
-                        'is_early': is_early,
+                        'is_early': True,
                     })
 
-            except Exception:
+            except (ValueError, TypeError):
                 continue
 
     return reminders
-
 
 def get_location_stats():
     """Count active personnel by work location (head office vs. site)."""
